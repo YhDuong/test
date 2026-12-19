@@ -11,6 +11,7 @@ export interface SiteOption {
 }
 
 export const SITES: SiteOption[] = [
+  { siteCode: 'Sgh - (UAES) - Shanghai', countryCode: 'CN', languageCode: 'zh', currencyCode: 'CNY', siteName: 'UAES Shanghai' },
   { siteCode: 'Chongqing',     countryCode: 'CN', languageCode: 'zh', currencyCode: 'CNY', siteName: 'RBHP Chongqing' },
   { siteCode: 'Chengdu',       countryCode: 'CN', languageCode: 'zh', currencyCode: 'CNY', siteName: 'BSH Chengdu' },
   { siteCode: 'WuXi',          countryCode: 'CN', languageCode: 'zh', currencyCode: 'CNY', siteName: 'RBCD WuXi' },

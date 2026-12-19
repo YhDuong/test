@@ -2,3 +2,6 @@ node_modules/
 dist/
 .vite/
 *.local
+
+# 同事参考材料（本地演示用，可不入库）
+同事的完整流程/

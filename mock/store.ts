@@ -7,10 +7,13 @@ import type {
   UploadedFileItem,
 } from '../src/services/api'
 import {
-  DEMO_BATCH_ID,
+  DEMO_EVIDENCE_FILES,
+  buildReviewFromFileNames,
   createSeedBatch,
   createSeedReview,
   createSeedTasks,
+  normalizeDemoFileName,
+  recognizeFile,
 } from './demo-data'
 
 export interface MockBatchRecord {
@@ -56,7 +59,12 @@ export function resetMockStore() {
     })),
     review: createSeedReview(seed.batchId),
     processTick: 99,
-    fillStatus: { status: 'NONE' },
+    fillStatus: {
+      status: 'DONE',
+      taskId: 'rpa-demo-done',
+      createdAt: iso(-70000000),
+      finishedAt: iso(-60000000),
+    },
   })
 }
 
@@ -106,7 +114,17 @@ export function uploadMockFiles(batchId: string, fileNames: string[]): UploadedF
   const record = batches.get(batchId)
   if (!record) throw new Error('Batch not found')
 
-  const uploaded: UploadedFileItem[] = fileNames.map((fileName) => {
+  const uploaded: UploadedFileItem[] = fileNames.map((rawName, index) => {
+    // 上传阶段就纠正 UTF-8 文件名，避免任务列表乱码并保证后续按名识别
+    const normalized = normalizeDemoFileName(rawName)
+    const recognized = recognizeFile(
+      normalized,
+      fileNames.length === DEMO_EVIDENCE_FILES.length ? index : -1,
+    )
+    const fileName = /[\u4e00-\u9fff]/.test(normalized)
+      ? normalized
+      : recognized.fileName || normalized
+
     const taskId = uid('TSK')
     const item: UploadedFileItem = {
       fileName,
@@ -185,50 +203,17 @@ export function advanceMockProcess(batchId: string): MockBatchRecord | undefined
 }
 
 function buildReviewFromUploads(record: MockBatchRecord): ReviewData {
-  // 新上传批次：用种子指标结构套到实际上传文件上，保证结果预览有内容可演示
-  const seed = createSeedReview(DEMO_BATCH_ID)
-  const files = record.tasks.map((task, index) => {
-    const template = seed.files[index % seed.files.length]
-    return {
+  // 按附件文件名匹配同事流程中的指标识别结果（Mapping 全称）
+  return buildReviewFromFileNames(
+    record.batch.batchId,
+    record.batch.site,
+    record.batch.reportMonth,
+    record.tasks.map((task) => ({
       fileName: task.originalFileName,
       taskId: task.taskId,
-      status: 'COMPLETED',
       fileMd5: task.fileMd5,
-      contributions: template.contributions.map((c) => ({ ...c })),
-    }
-  })
-
-  // 按 indicatorRef 重算汇总 & 附件关系
-  const summaryMap = new Map<string, (typeof seed.indicatorSummary)[number]>()
-  for (const file of files) {
-    for (const row of file.contributions) {
-      const prev = summaryMap.get(row.indicatorRef)
-      if (!prev) {
-        summaryMap.set(row.indicatorRef, {
-          indicatorRef: row.indicatorRef,
-          name: row.name,
-          scope: row.scope,
-          value: row.value ?? 0,
-          unit: row.unit,
-          contributionCount: 1,
-          issues: [...(row.bindingIssues ?? [])],
-        })
-      } else {
-        prev.value += row.value ?? 0
-        prev.contributionCount += 1
-        prev.issues = [...new Set([...prev.issues, ...(row.bindingIssues ?? [])])]
-      }
-    }
-  }
-
-  return {
-    batchId: record.batch.batchId,
-    site: record.batch.site,
-    reportMonth: record.batch.reportMonth,
-    files,
-    indicatorSummary: [...summaryMap.values()],
-    scopeSubtotals: seed.scopeSubtotals,
-  }
+    })),
+  )
 }
 
 export function createMockRpaTask(batchId: string): { taskId: string; token: string } {
@@ -303,7 +288,10 @@ export function getMockRpaTask(taskId: string): RpaTaskStatus | undefined {
         ok: true,
         title: 'Enablon Demo',
         url: 'https://example.com/enablon',
-        rows: ['Indicator GHG-ELEC-01 filled', 'Indicator GHG-GAS-01 filled'],
+        rows: [
+          'Indicator n_gas_volume filled',
+          'Indicator cn2electricity filled',
+        ],
         shots: [],
       },
     }

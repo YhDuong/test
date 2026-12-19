@@ -1,5 +1,8 @@
+import fs from 'fs'
+import path from 'path'
+import { fileURLToPath } from 'url'
 import type { Plugin, Connect } from 'vite'
-import { MOCK_SITES } from './demo-data'
+import { DEMO_EVIDENCE_FILES, MOCK_SITES } from './demo-data'
 import {
   advanceMockProcess,
   createMockBatch,
@@ -12,6 +15,9 @@ import {
   triggerMockProcess,
   uploadMockFiles,
 } from './store'
+
+const MOCK_DIR = path.dirname(fileURLToPath(import.meta.url))
+const DEMO_FILES_DIR = path.join(MOCK_DIR, 'demo-files')
 
 function sendJson(res: Connect.ServerResponse, status: number, body: unknown) {
   const payload = JSON.stringify(body)
@@ -41,21 +47,57 @@ async function readJson<T = any>(req: Connect.IncomingMessage): Promise<T> {
   return JSON.parse(raw.toString('utf8')) as T
 }
 
-/** 从 multipart 里尽量提取原始文件名；解析失败则给占位名 */
+/** 浏览器 multipart 常把 UTF-8 文件名按字节塞进 header；用 latin1 读出后再转回 utf8 */
+function decodeMultipartFileName(raw: string): string {
+  let name = raw.trim().replace(/^["']|["']$/g, '')
+  if (/^UTF-8''/i.test(name)) {
+    try {
+      return decodeURIComponent(name.replace(/^UTF-8''/i, ''))
+    } catch {
+      name = name.replace(/^UTF-8''/i, '')
+    }
+  }
+  try {
+    name = decodeURIComponent(name)
+  } catch {
+    // keep
+  }
+  // 已是正常中文
+  if (/[\u4e00-\u9fff]/.test(name)) return name
+
+  // UTF-8 字节被当成 latin1 字符 → 转回 Buffer 再按 utf8 解码
+  const recovered = Buffer.from(name, 'latin1').toString('utf8')
+  if (recovered && !recovered.includes('\uFFFD') && (/[\u4e00-\u9fff]/.test(recovered) || recovered.endsWith('.pdf'))) {
+    return recovered
+  }
+  return name
+}
+
+/** 从 multipart 里提取原始文件名（正确处理中文 UTF-8） */
 function extractFileNames(buffer: Buffer, contentType: string | undefined): string[] {
   const names: string[] = []
   const text = buffer.toString('latin1')
-  const re = /filename\*?=(?:UTF-8''|")?([^\";\r\n]+)"?/gi
-  let match: RegExpExecArray | null
-  while ((match = re.exec(text))) {
-    let name = match[1].trim().replace(/^"|"$/g, '')
-    try {
-      name = decodeURIComponent(name)
-    } catch {
-      // keep raw
+  const dispositionParts = text.split(/Content-Disposition:/i).slice(1)
+
+  for (const part of dispositionParts) {
+    if (!/name\s*=\s*"?files"?/i.test(part) && !/filename/i.test(part)) continue
+
+    const star = part.match(/filename\*\s*=\s*([^;\r\n]+)/i)
+    const plain = part.match(/filename\s*=\s*("(?:\\.|[^"])*"|[^;\r\n]+)/i)
+    let raw = ''
+    if (star?.[1]) {
+      raw = star[1].trim().replace(/^["']|["']$/g, '')
+      try {
+        raw = decodeURIComponent(raw.replace(/^UTF-8''/i, ''))
+      } catch {
+        raw = decodeMultipartFileName(raw)
+      }
+    } else if (plain?.[1]) {
+      raw = decodeMultipartFileName(plain[1])
     }
-    if (name) names.push(name)
+    if (raw) names.push(raw)
   }
+
   if (names.length) return names
 
   // 退化：按 boundary 块数估算
@@ -232,14 +274,40 @@ async function handleApi(
     }
   }
 
-  // GET /api/tasks/:taskId/file — 返回占位文本，满足预览抽屉不 404
+  // GET /api/tasks/:taskId/file — 优先返回 mock/demo-files 下的演示 PDF
   {
     const params = matchPath(path, '/api/tasks/:taskId/file')
     if (method === 'GET' && params) {
+      let fileName =
+        DEMO_EVIDENCE_FILES.find((f) => f.taskId === params.taskId)?.fileName
+
+      if (!fileName) {
+        for (const batch of listMockBatches()) {
+          const record = getMockBatch(batch.batchId)
+          const task = record?.tasks.find((t) => t.taskId === params.taskId)
+          if (task) {
+            fileName = task.originalFileName
+            break
+          }
+        }
+      }
+
+      if (fileName) {
+        const diskPath = path.join(DEMO_FILES_DIR, fileName)
+        if (fs.existsSync(diskPath)) {
+          const buf = fs.readFileSync(diskPath)
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'application/pdf')
+          res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(fileName)}`)
+          res.end(buf)
+          return true
+        }
+      }
+
       sendText(
         res,
         200,
-        `Smart Evidence Demo Placeholder\nTask: ${params.taskId}\nThis is mock file content for frontend demo.`,
+        `Smart Evidence Demo Placeholder\nTask: ${params.taskId}\nFile: ${fileName || 'unknown'}`,
         'text/plain',
       )
       return true
