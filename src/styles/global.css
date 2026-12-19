@@ -1,0 +1,262 @@
+/* ===========================================================================
+ * Design tokens
+ * 所有颜色 / 间距 / 圆角 / 阴影统一在此定义，组件里只引用变量，不再写死 hex。
+ * =========================================================================== */
+:root {
+  /* 主色 */
+  --se-primary: #2563eb;
+  --se-primary-dark: #1d4ed8;
+  --se-primary-weak: #eaf1fe;
+  --se-primary-soft: #c3d5fa;
+
+  /* 中性色阶 */
+  --se-text-1: #101828;
+  --se-text-2: #475467;
+  --se-text-3: #667085;
+  --se-text-4: #98a2b3;
+  --se-border: #e4e8ef;
+  --se-border-strong: #d0d5dd;
+  --se-bg-page: #f5f7fb;
+  --se-bg-card: #ffffff;
+  --se-bg-subtle: #f8fafc;
+
+  /* 语义色 */
+  --se-success: #16a34a;
+  --se-success-weak: #e8f7ee;
+  --se-warning: #d97706;
+  --se-warning-weak: #fdf3e3;
+  --se-danger: #dc2626;
+  --se-danger-weak: #fdeceb;
+  --se-info: #475467;
+  --se-info-weak: #eef1f6;
+
+  /* 间距 */
+  --se-gap-1: 4px;
+  --se-gap-2: 8px;
+  --se-gap-3: 12px;
+  --se-gap-4: 16px;
+  --se-gap-5: 24px;
+  --se-gap-6: 32px;
+
+  /* 圆角 */
+  --se-radius-sm: 6px;
+  --se-radius: 10px;
+  --se-radius-lg: 14px;
+
+  /* 阴影 */
+  --se-shadow-1: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --se-shadow-2: 0 6px 20px rgba(16, 24, 40, 0.08);
+
+  /* 布局 */
+  --se-sidebar-w: 224px;
+  --se-sidebar-w-collapsed: 68px;
+  --se-topbar-h: 60px;
+  --se-content-max: 1360px;
+
+  /* 侧边导航 */
+  --se-sidebar-bg: #0f172a;
+  --se-sidebar-text: #94a3b8;
+  --se-sidebar-text-active: #ffffff;
+  --se-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --se-sidebar-active: rgba(37, 99, 235, 0.18);
+
+  /* 等宽字体（ID / 指标编码） */
+  --se-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+}
+
+/* ---------------------------------------------------------------------------
+ * Element Plus 主题对齐
+ * ------------------------------------------------------------------------- */
+:root {
+  --el-color-primary: var(--se-primary);
+  --el-color-primary-dark-2: var(--se-primary-dark);
+  --el-color-primary-light-3: #5b8def;
+  --el-color-primary-light-5: #92b4f5;
+  --el-color-primary-light-7: #c3d5fa;
+  --el-color-primary-light-8: #d8e3fc;
+  --el-color-primary-light-9: var(--se-primary-weak);
+
+  --el-color-success: var(--se-success);
+  --el-color-success-light-9: var(--se-success-weak);
+  --el-color-warning: var(--se-warning);
+  --el-color-warning-light-9: var(--se-warning-weak);
+  --el-color-danger: var(--se-danger);
+  --el-color-danger-light-9: var(--se-danger-weak);
+  --el-color-error: var(--se-danger);
+  --el-color-info: var(--se-info);
+  --el-color-info-light-9: var(--se-info-weak);
+
+  --el-text-color-primary: var(--se-text-1);
+  --el-text-color-regular: var(--se-text-2);
+  --el-text-color-secondary: var(--se-text-3);
+  --el-text-color-placeholder: var(--se-text-4);
+
+  --el-border-color: var(--se-border);
+  --el-border-color-light: var(--se-border);
+  --el-border-color-lighter: var(--se-border);
+  --el-fill-color-blank: var(--se-bg-card);
+
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+
+  --el-font-family: 'Inter', 'Helvetica Neue', Helvetica, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+}
+
+/* ---------------------------------------------------------------------------
+ * Base
+ * ------------------------------------------------------------------------- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--el-font-family);
+  color: var(--se-text-1);
+  background-color: var(--se-bg-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+/* ---------------------------------------------------------------------------
+ * 通用工具类
+ * ------------------------------------------------------------------------- */
+.mono {
+  font-family: var(--se-mono);
+  font-size: 12px;
+  color: var(--se-text-3);
+}
+
+.muted {
+  color: var(--se-text-4);
+}
+
+.se-card {
+  background: var(--se-bg-card);
+  border: 1px solid var(--se-border);
+  border-radius: var(--se-radius-lg);
+  box-shadow: var(--se-shadow-1);
+}
+
+/* 页头：标题 + 描述 + 右侧操作 */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--se-gap-4);
+  margin-bottom: var(--se-gap-5);
+  flex-wrap: wrap;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--se-text-1);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.page-subtitle {
+  margin-top: var(--se-gap-1);
+  font-size: 13px;
+  color: var(--se-text-3);
+}
+
+/* 二级标题 */
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--se-text-1);
+  margin-bottom: var(--se-gap-3);
+}
+
+/* ---------------------------------------------------------------------------
+ * 步骤卡（Step1 ~ Step5 共用外壳）
+ * ------------------------------------------------------------------------- */
+.step-nav {
+  margin-bottom: var(--se-gap-3);
+}
+
+.step-card {
+  background: var(--se-bg-card);
+  border: 1px solid var(--se-border);
+  border-radius: var(--se-radius-lg);
+  box-shadow: var(--se-shadow-1);
+  padding: var(--se-gap-5);
+  margin-bottom: var(--se-gap-4);
+}
+
+.step-card.disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.step-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--se-text-1);
+  display: flex;
+  align-items: center;
+  gap: var(--se-gap-3);
+  margin-bottom: var(--se-gap-4);
+}
+
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--se-primary-weak);
+  color: var(--se-primary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.step-number.completed {
+  background: var(--se-success-weak);
+  color: var(--se-success);
+}
+
+.step-number.failed {
+  background: var(--se-danger-weak);
+  color: var(--se-danger);
+}
+
+.status-tag {
+  margin-left: auto;
+}
+
+.step-error {
+  margin-top: var(--se-gap-3);
+}
+
+/* ---------------------------------------------------------------------------
+ * 过渡
+ * ------------------------------------------------------------------------- */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.18s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * 响应式：窄屏下侧边栏收起为图标条
+ * ------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  :root {
+    --se-gap-5: 16px;
+  }
+}
